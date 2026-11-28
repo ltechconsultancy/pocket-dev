@@ -46,7 +46,7 @@ class AgentTool extends Tool
                 ],
                 'conversation_id' => [
                     'type' => 'string',
-                    'description' => 'Optional: UUID of a previous conversation with this agent to resume. When provided, prompt is appended as the next user message.',
+                    'description' => 'Optional: conversation_uuid of an earlier (finished) run of this agent to resume with its full context. prompt becomes the next user message; a new task_id is returned.',
                 ],
             ],
             'required' => ['prompt'],

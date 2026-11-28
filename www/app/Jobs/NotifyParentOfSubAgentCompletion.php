@@ -7,6 +7,7 @@ use App\Models\SubAgentTask;
 use App\Services\CursorFollowUpPrompt;
 use App\Services\CursorFollowUpQueue;
 use App\Services\StreamManager;
+use App\Services\SubAgentResume;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -182,17 +183,19 @@ class NotifyParentOfSubAgentCompletion implements ShouldQueue
         }
 
         $promptPreview = Str::limit(preg_replace('/\s+/', ' ', $task->prompt), 160);
+        $resumeCommand = SubAgentResume::command($child->uuid);
 
         return <<<TXT
 <subagent-notification>
 PocketDev sub-agent task {$task->id} ({$agentSlug}) {$status}.
 Task: {$promptPreview}
-Conversation: {$child->uuid}
+Conversation (conversation_uuid): {$child->uuid}
+Resume with full context: {$resumeCommand}
 
 {$body}
 </subagent-notification>
 
-This is an automatic notification, not a message from the user. Continue the work it belongs to. Other sub-agents you started may still be running; you will get a separate notification for each.
+This is an automatic notification, not a message from the user. Continue the work it belongs to. To give this sub-agent feedback or a follow-up task, resume it with the command above (it keeps its context) instead of starting a new one. Other sub-agents you started may still be running; you will get a separate notification for each.
 TXT;
     }
 }

@@ -11,11 +11,13 @@ use Illuminate\Console\Command;
 class SubAgentRunCommand extends Command
 {
     protected $signature = 'subagent:run
-        {--agent= : Agent slug or UUID}
+        {--agent= : Agent slug or UUID (optional when resuming: defaults to the conversation\'s agent)}
         {--prompt= : The task/prompt to send to the sub-agent}
-        {--background : Return immediately with a task ID (default: wait for completion)}';
+        {--background : Return immediately with a task ID (default: wait for completion)}
+        {--conversation-id= : Resume this finished sub-agent conversation (UUID) with its full context}
+        {--task-id= : Resume the conversation of this earlier sub-agent task (UUID)}';
 
-    protected $description = 'Spawn a child PocketDev agent to handle a task';
+    protected $description = 'Spawn a child PocketDev agent to handle a task, or resume a finished one';
 
     public function handle(): int
     {
@@ -25,8 +27,10 @@ class SubAgentRunCommand extends Command
         // stays clean JSON). If the wait gets killed, the agent still knows which
         // task is running; the result is then delivered as a notification.
         if (!$this->option('background')) {
-            $tool->onTaskStarted = function ($task, $conversation) {
-                fwrite(STDERR, "Sub-agent task {$task->id} started (conversation {$conversation->uuid}). "
+            $resuming = $this->option('conversation-id') || $this->option('task-id');
+            $tool->onTaskStarted = function ($task, $conversation) use ($resuming) {
+                fwrite(STDERR, 'Sub-agent task ' . $task->id . ($resuming ? ' resumed' : ' started')
+                    . " (conversation {$conversation->uuid}). "
                     . "Waiting for the result. If this wait is interrupted, the sub-agent keeps running "
                     . "and its result is delivered to this conversation automatically.\n");
             };
@@ -36,37 +40,34 @@ class SubAgentRunCommand extends Command
             'agent' => $this->option('agent') ?? '',
             'prompt' => $this->option('prompt') ?? '',
             'background' => $this->option('background'),
+            'conversation_id' => $this->option('conversation-id') ?? '',
+            'task_id' => $this->option('task-id') ?? '',
         ];
 
-        // Build execution context from environment
-        $session = null;
-        $workspace = null;
-        $conversationUuid = null;
-
-        $sessionId = getenv('POCKETDEV_SESSION_ID') ?: null;
-        if ($sessionId) {
-            $session = Session::find($sessionId);
-        }
-
-        $workspaceId = getenv('POCKETDEV_WORKSPACE_ID') ?: null;
-        if ($workspaceId) {
-            $workspace = Workspace::find($workspaceId);
-        }
-
-        $conversationUuid = getenv('POCKETDEV_CONVERSATION_UUID') ?: null;
-
-        $context = new ExecutionContext(
-            getcwd() ?: '/var/www',
-            workspace: $workspace,
-            session: $session,
-            conversationUuid: $conversationUuid,
-        );
+        $context = self::contextFromEnvironment();
 
         $result = $tool->execute($input, $context);
 
         $this->outputJson($result->toArray());
 
         return $result->isError() ? Command::FAILURE : Command::SUCCESS;
+    }
+
+    /**
+     * Execution context of the calling PocketDev conversation, from the environment
+     * that PocketDev sets for its agents' shell commands.
+     */
+    public static function contextFromEnvironment(): ExecutionContext
+    {
+        $sessionId = getenv('POCKETDEV_SESSION_ID') ?: null;
+        $workspaceId = getenv('POCKETDEV_WORKSPACE_ID') ?: null;
+
+        return new ExecutionContext(
+            getcwd() ?: '/var/www',
+            workspace: $workspaceId ? Workspace::find($workspaceId) : null,
+            session: $sessionId ? Session::find($sessionId) : null,
+            conversationUuid: getenv('POCKETDEV_CONVERSATION_UUID') ?: null,
+        );
     }
 
     private function outputJson(array $data): void

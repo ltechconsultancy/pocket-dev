@@ -76,6 +76,7 @@ class SubAgentResumeFlowTest extends TestCase
             $t->unsignedInteger('context_window_size')->nullable();
             $t->timestamp('last_activity_at')->nullable();
             $t->timestamps();
+            $t->softDeletes();
         });
         Schema::create('messages', function (Blueprint $t) {
             $t->id();

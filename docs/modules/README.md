@@ -34,3 +34,9 @@ Administrative module for editing Claude configuration files.
 **Complexity:** Medium - Standard Laravel CRUD operations.
 
 **Read when:** Working on configuration management.
+
+## Sub-agents (`subagents.md`)
+
+Agents starting other agents as their own conversations: `pd subagent:run`, background notifications, mid-stream messages and resuming a finished sub-agent with its context.
+
+**Read when:** Working on `SubAgentRunner`, `SubAgentTool` or the `pd subagent:*` commands.

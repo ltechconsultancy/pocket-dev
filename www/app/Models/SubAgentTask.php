@@ -23,6 +23,7 @@ class SubAgentTask extends Model
         'result_delivered_at',
         'parent_notified_at',
         'cancelled_at',
+        'start_sequence',
     ];
 
     protected $casts = [
@@ -30,7 +31,28 @@ class SubAgentTask extends Model
         'result_delivered_at' => 'datetime',
         'parent_notified_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'start_sequence' => 'integer',
     ];
+
+    /** Cached result of the start_sequence column check (null = not checked yet). */
+    private static ?bool $hasStartSequenceColumn = null;
+
+    /**
+     * Whether the start_sequence column exists. Lets the code run before the
+     * migration has been applied (resumed tasks then report all output).
+     */
+    public static function supportsStartSequence(): bool
+    {
+        if (static::$hasStartSequenceColumn === null) {
+            try {
+                static::$hasStartSequenceColumn = \Illuminate\Support\Facades\Schema::hasColumn('subagent_tasks', 'start_sequence');
+            } catch (\Throwable) {
+                static::$hasStartSequenceColumn = false;
+            }
+        }
+
+        return static::$hasStartSequenceColumn;
+    }
 
     // -------------------------------------------------------------------------
     // Relationships
@@ -94,7 +116,8 @@ class SubAgentTask extends Model
     }
 
     /**
-     * Collect the output from all assistant messages in the child conversation.
+     * Collect the output of this task: the assistant messages in the child conversation.
+     * For a resumed task only the messages written after the resume (start_sequence).
      */
     public function collectOutput(): string
     {
@@ -105,6 +128,7 @@ class SubAgentTask extends Model
 
         $messages = $conversation->messages()
             ->where('role', 'assistant')
+            ->when($this->start_sequence !== null, fn ($q) => $q->where('sequence', '>', $this->start_sequence))
             ->orderBy('sequence')
             ->get();
 

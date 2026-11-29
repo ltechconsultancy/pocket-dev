@@ -592,6 +592,13 @@ PROMPT;
         $lines[] = "- When one finishes, its result is delivered to you automatically as a `<subagent-notification>` message: you are woken up if idle, or it is queued if you are busy. Start the agents, tell the user what is running, and end your turn. Do not poll in a loop or sleep-wait.";
         $lines[] = "- Claude Code's built-in Task/Agent tool dies the moment your turn ends or the user queues a message. Never use it for work that outlives a single turn.";
         $lines[] = "- Foreground calls have no time limit. For a foreground call longer than 2 minutes, pass a long Bash timeout (e.g. `timeout: 3600000`). If a foreground wait is cut off anyway, the result still arrives as a notification.\n";
+        $lines[] = "## Feedback or follow-up for a finished sub-agent: resume it\n";
+        $lines[] = "```bash";
+        $lines[] = "pd subagent:run --conversation-id=<conversation_uuid> --prompt=\"<feedback>\" --background";
+        $lines[] = "pd subagent:message --task-id=<task_id> --prompt=\"<feedback>\"   # running: mid-stream; finished: resumes";
+        $lines[] = "```\n";
+        $lines[] = "- Every result and `<subagent-notification>` shows the `conversation_uuid` and a ready resume command. Resuming keeps the sub-agent's full context (new task_id, result arrives the same way), so do not start a fresh agent for feedback on its work.";
+        $lines[] = "- `--agent` is optional when resuming (default: the same agent); another agent must use the same provider.\n";
 
         if ($agents->isEmpty()) {
             return implode("\n", $lines);

@@ -13,6 +13,7 @@ PocketDev is a Docker-based development environment that provides a multi-provid
 | Understand the system | `architecture/system-overview.md` |
 | Work on chat interface | `modules/chat/` |
 | Work on config editor | `modules/config-editor.md` |
+| Sub-agents (spawn, resume, notifications) | `modules/subagents.md` |
 | Debug Claude CLI issues | `integrations/claude-cli.md` |
 | Add voice features | `integrations/openai-whisper.md` |
 | Database changes | `database/schema.md` |
@@ -30,6 +31,7 @@ What are you looking for?
 | Conversation statuses (idle/processing/failed/archived) | `database/schema.md` | See "conversations" table |
 | How messages are streamed | `modules/chat/streaming.md` | SSE, chunk handling |
 | Chat UI components | `modules/chat/README.md` | Alpine.js, Blade |
+| Sub-agents: spawn, resume a finished one, notifications | `modules/subagents.md` | `pd subagent:*` |
 | **Providers** | | |
 | Anthropic/OpenAI/Claude Code setup | `architecture/system-overview.md` | Provider factory |
 | Reasoning/thinking token settings | `architecture/provider-specific-reasoning-settings.md` | Per-provider config |
@@ -78,6 +80,7 @@ What are you looking for?
 **Contents:**
 - `chat/` - Chat interface module (streaming, sessions, voice, cost tracking)
 - `config-editor.md` - Configuration file editor
+- `subagents.md` - Sub-agents: `pd subagent:run/message/output/cancel`, resuming finished sub-agents
 
 ### 🔌 Integrations (`integrations/`)
 

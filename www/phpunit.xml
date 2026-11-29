@@ -18,15 +18,49 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="testing"/>
-        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!--
+            NEVER let tests reach live data. PocketDev's config reads PD_* variables
+            (PD_DB_CONNECTION, PD_CACHE_STORE, ...), not Laravel's DB_*/CACHE_STORE, so the
+            PD_* names are what counts here. force="true" overrides values that already
+            exist in the environment. tests/TestCase.php applies the same values again
+            (also in $_SERVER), ignores a cached config, and aborts the run if any
+            connection still points to the live database.
+            PD_REDIS_HOST points to a host without Redis, so tests cannot write to the
+            live Redis (streams, queue, cache) either.
+        -->
+        <env name="PD_APP_ENV" value="testing" force="true"/>
+        <env name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/config.phpunit-never-cached.php" force="true"/>
+        <env name="PD_DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="PD_DB_DATABASE" value=":memory:" force="true"/>
+        <env name="PD_DB_URL" value="" force="true"/>
+        <env name="DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="PD_CACHE_STORE" value="array" force="true"/>
+        <env name="PD_QUEUE_CONNECTION" value="sync" force="true"/>
+        <env name="PD_SESSION_DRIVER" value="array" force="true"/>
+        <env name="PD_MAIL_MAILER" value="array" force="true"/>
+        <env name="PD_REDIS_HOST" value="127.0.0.1" force="true"/>
+        <env name="PD_REDIS_URL" value="" force="true"/>
+        <!-- Fixed test key: tests must never decrypt live credentials -->
+        <env name="PD_APP_KEY" value="base64:cG9ja2V0ZGV2LXRlc3RzLW9ubHktbm90LXNlY3JldCE=" force="true"/>
+        <env name="PD_APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
-        <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
-        <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
+        <!--
+            Laravel reads $_SERVER before $_ENV/getenv, and $_SERVER holds the real
+            process environment. <env force> alone does not override that, so the
+            values that decide where data goes are set in $_SERVER too.
+        -->
+        <server name="PD_APP_ENV" value="testing" force="true"/>
+        <server name="APP_CONFIG_CACHE" value="bootstrap/cache/config.phpunit-never-cached.php" force="true"/>
+        <server name="PD_DB_CONNECTION" value="sqlite" force="true"/>
+        <server name="PD_DB_DATABASE" value=":memory:" force="true"/>
+        <server name="PD_DB_URL" value="" force="true"/>
+        <server name="PD_CACHE_STORE" value="array" force="true"/>
+        <server name="PD_QUEUE_CONNECTION" value="sync" force="true"/>
+        <server name="PD_SESSION_DRIVER" value="array" force="true"/>
+        <server name="PD_REDIS_HOST" value="127.0.0.1" force="true"/>
+        <server name="PD_REDIS_URL" value="" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

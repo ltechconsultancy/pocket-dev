@@ -34,6 +34,10 @@ class SubAgentTask extends Model
         'start_sequence' => 'integer',
     ];
 
+    /** Per-instance cache for supersededAt(). */
+    private bool $supersededChecked = false;
+    private mixed $supersededValue = null;
+
     /** Cached result of the start_sequence column check (null = not checked yet). */
     private static ?bool $hasStartSequenceColumn = null;
 
@@ -107,12 +111,58 @@ class SubAgentTask extends Model
         if (!$conversation) {
             return 'pending';
         }
+
+        // A resumed conversation gets a new task per turn. The earlier tasks of that
+        // conversation are finished, even while the conversation is processing the
+        // newer turn (otherwise the UI shows one running sub-agent N times).
+        if ($this->supersededAt() !== null) {
+            return 'completed';
+        }
         return match ($conversation->status) {
             Conversation::STATUS_IDLE, Conversation::STATUS_ARCHIVED => 'completed',
             Conversation::STATUS_PROCESSING => 'running',
             Conversation::STATUS_FAILED => 'failed',
             default => 'pending',
         };
+    }
+
+    /**
+     * When a newer task resumed the same child conversation (= when this task's turn
+     * ended at the latest), or null when this is the newest task of its conversation.
+     */
+    public function supersededAt(): ?\Carbon\Carbon
+    {
+        if (!$this->supersededChecked) {
+            $next = static::query()
+                ->where('child_conversation_uuid', $this->child_conversation_uuid)
+                ->whereKeyNot($this->getKey())
+                ->where(fn ($q) => $q->where('created_at', '>', $this->created_at)
+                    ->orWhere(fn ($q) => $q->where('created_at', $this->created_at)->where('id', '>', $this->getKey())))
+                ->orderBy('created_at')
+                ->value('created_at');
+            $this->supersededValue = $next;
+            $this->supersededChecked = true;
+        }
+
+        $value = $this->supersededValue;
+
+        return $value === null ? null : \Illuminate\Support\Carbon::parse($value);
+    }
+
+    /**
+     * Scope: only the newest task of each child conversation (the one whose
+     * status follows the conversation).
+     */
+    public function scopeLatestPerConversation($query)
+    {
+        return $query->whereNotExists(function ($q) {
+            $q->selectRaw('1')
+                ->from('subagent_tasks as newer')
+                ->whereColumn('newer.child_conversation_uuid', 'subagent_tasks.child_conversation_uuid')
+                ->where(fn ($q) => $q->whereColumn('newer.created_at', '>', 'subagent_tasks.created_at')
+                    ->orWhere(fn ($q) => $q->whereColumn('newer.created_at', 'subagent_tasks.created_at')
+                        ->whereColumn('newer.id', '>', 'subagent_tasks.id')));
+        });
     }
 
     /**

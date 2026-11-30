@@ -248,6 +248,7 @@ class SubAgentMonitor
     public function runningCounts(): array
     {
         $running = SubAgentTask::whereNull('cancelled_at')
+            ->latestPerConversation()
             ->where('created_at', '>', now()->subDays(2))
             ->whereHas('childConversation', fn($q) => $q->where('status', Conversation::STATUS_PROCESSING))
             ->pluck('parent_conversation_uuid');
@@ -331,7 +332,7 @@ class SubAgentMonitor
 
     private function finishedAt(SubAgentTask $task): ?\Carbon\Carbon
     {
-        return $task->cancelled_at ?? $task->childConversation?->updated_at;
+        return $task->cancelled_at ?? $task->supersededAt() ?? $task->childConversation?->updated_at;
     }
 
     private function present(SubAgentTask $task): array

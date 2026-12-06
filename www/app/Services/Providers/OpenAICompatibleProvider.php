@@ -463,7 +463,7 @@ class OpenAICompatibleProvider extends AbstractApiProvider
                 $buffer .= $chunk;
 
                 // Parse SSE events (data: prefix with double newline or single newline)
-                while (preg_match('/data:\s*(.+?)(?:\r?\n\r?\n|\r?\n(?=data:))/s', $buffer, $matches, PREG_OFFSET_MATCH)) {
+                while (preg_match('/data:\s*(.+?)(?:\r?\n\r?\n|\r?\n(?=data:))/s', $buffer, $matches, PREG_OFFSET_CAPTURE)) {
                     $data = trim($matches[1][0]);
                     $buffer = substr($buffer, $matches[0][1] + strlen($matches[0][0]));
 
@@ -474,7 +474,9 @@ class OpenAICompatibleProvider extends AbstractApiProvider
                         }
                         $stopReason = $state['hasToolCalls'] ? 'tool_use' : 'end_turn';
                         yield StreamEvent::done($stopReason);
-                        continue;
+                        $state['textStarted'] = false;
+                        $state['finished'] = true;
+                        break 2;
                     }
 
                     $eventCount++;
@@ -483,7 +485,7 @@ class OpenAICompatibleProvider extends AbstractApiProvider
             }
 
             // Handle case where stream ends without [DONE]
-            if ($state['textStarted']) {
+            if (empty($state['finished']) && $state['textStarted']) {
                 yield StreamEvent::textStop($state['blockIndex']);
                 yield StreamEvent::done('end_turn');
             }

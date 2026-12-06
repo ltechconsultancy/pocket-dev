@@ -290,4 +290,21 @@ class SubAgentResumeFlowTest extends TestCase
         $this->assertTrue($result->isError());
         $this->assertStringContainsString('agent is required', $result->output);
     }
+
+    public function test_earlier_tasks_of_a_resumed_conversation_are_not_running(): void
+    {
+        [$conversation, $task] = $this->finishedChild($this->agent('opus'));
+        $this->assertSame('completed', $task->getStatus());
+
+        $data = json_decode($this->run_(['task_id' => $task->id, 'prompt' => 'More', 'background' => true])->output, true);
+        $newTask = SubAgentTask::find($data['task_id']);
+
+        // One conversation is processing: only its newest task counts as running
+        $this->assertSame(Conversation::STATUS_PROCESSING, $conversation->fresh()->status);
+        $this->assertSame('running', $newTask->getStatus());
+        $this->assertSame('completed', $task->fresh()->getStatus());
+        $this->assertNotNull($task->fresh()->supersededAt());
+        $this->assertNull($newTask->supersededAt());
+        $this->assertSame([$newTask->id], SubAgentTask::latestPerConversation()->pluck('id')->all());
+    }
 }

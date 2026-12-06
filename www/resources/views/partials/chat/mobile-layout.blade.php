@@ -78,17 +78,27 @@
                     <button type="button" @click="setTheme('classic')"
                             :class="theme === 'classic' ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
                             class="flex-1 text-xs py-1.5 rounded cursor-pointer">Classic</button>
-                    <button type="button" @click="setTheme(theme === 'classic' ? 'brutal-dark' : theme)"
-                            :class="theme !== 'classic' ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
+                    <button type="button" @click="setTheme(theme.startsWith('brutal') ? theme : 'brutal-dark')"
+                            :class="theme.startsWith('brutal') ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
                             class="flex-1 text-xs py-1.5 rounded cursor-pointer">Brutalism</button>
+                    <button type="button" @click="setTheme(theme.startsWith('glass') ? theme : 'glass')"
+                            :class="theme.startsWith('glass') ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
+                            class="flex-1 text-xs py-1.5 rounded cursor-pointer">Glas</button>
                 </div>
-                <div x-show="theme !== 'classic'" class="flex gap-1 mt-1">
+                <div x-show="theme.startsWith('brutal')" class="flex gap-1 mt-1">
                     <button type="button" @click="setTheme('brutal-light')"
                             :class="theme === 'brutal-light' ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
                             class="flex-1 text-xs py-1.5 rounded cursor-pointer"><i class="fa-solid fa-sun mr-1"></i>Licht</button>
                     <button type="button" @click="setTheme('brutal-dark')"
                             :class="theme === 'brutal-dark' ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
                             class="flex-1 text-xs py-1.5 rounded cursor-pointer"><i class="fa-solid fa-moon mr-1"></i>Donker</button>
+                </div>
+                <div x-show="theme.startsWith('glass')" class="grid grid-cols-3 gap-1 mt-1">
+                    <template x-for="g in [['glass','Bordeaux'],['glass-warm','Warm'],['glass-light','Licht'],['glass-ultra','Ultra'],['glass-graphite','Grafiet']]" :key="g[0]">
+                        <button type="button" @click="setTheme(g[0])"
+                                :class="theme === g[0] ? 'bg-blue-600 text-white' : 'bg-gray-600 text-gray-200 hover:bg-gray-500'"
+                                class="text-xs py-1.5 rounded cursor-pointer" x-text="g[1]"></button>
+                    </template>
                 </div>
             </div>
             {{-- Workspace --}}

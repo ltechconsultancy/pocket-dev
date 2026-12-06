@@ -1,0 +1,21 @@
+# What the PocketDev page (remote, only the server from bar.json) may ask the shell.
+[[set]]
+identifier = "bar-bridge"
+description = "Native functions for the PocketDev Bar page."
+permissions = [
+  "allow-shell-info",
+  "allow-shell-quit",
+  "allow-bar-configure",
+  "allow-bar-size",
+  "allow-bar-hit-regions",
+  "allow-bar-focus",
+  "allow-open-external",
+  "allow-shortcut-set",
+  "allow-autostart-set",
+]
+
+# The built-in loader page (dist/index.html): find or set the server.
+[[set]]
+identifier = "bar-loader"
+description = "Loader page: read and set the server URL."
+permissions = ["allow-shell-info", "allow-server-url", "allow-set-server", "allow-bar-size", "allow-shell-quit"]

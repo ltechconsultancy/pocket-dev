@@ -1,0 +1,38 @@
+[package]
+name = "pocketdev-bar"
+version = "1.0.0"
+edition = "2021"
+description = "PocketDev Bar: thin Windows shell. All UI and logic come from the PocketDev server (/bar)."
+license = "MIT"
+
+# Deliberately small: no Tauri plugins, no updater, no HTTP/TLS stack in Rust.
+# The webview (WebView2) does all networking and is kept up to date by Windows.
+# Native functions are plain Win32 calls (windows-sys). See README.md.
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Registry",
+  "Win32_System_Threading",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1
+panic = "abort"

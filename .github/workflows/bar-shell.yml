@@ -1,0 +1,35 @@
+# Builds the PocketDev Bar Windows shell (bar-shell/) and checks its dependencies.
+# The shell is meant to be built once and then left alone: everything else lives in /bar.
+name: bar-shell
+on:
+  workflow_dispatch:
+  push:
+    paths: ["bar-shell/**", ".github/workflows/bar-shell.yml"]
+  pull_request:
+    paths: ["bar-shell/**", ".github/workflows/bar-shell.yml"]
+  schedule:
+    - cron: "0 6 * * 1" # weekly: re-check the locked dependencies against the RustSec advisory DB
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: bar-shell/src-tauri } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: bar-shell/src-tauri }
+      - name: Lock dependencies
+        run: cargo generate-lockfile
+        if: hashFiles('bar-shell/src-tauri/Cargo.lock') == ''
+      - name: Audit (RustSec advisories)
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit --deny warnings
+      - run: cargo install tauri-cli --version "^2" --locked
+      - run: cargo tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocketdev-bar-windows
+          path: |
+            bar-shell/src-tauri/target/release/bundle/nsis/*.exe
+            bar-shell/src-tauri/Cargo.lock

@@ -1,21 +1,41 @@
 {{-- PWA: installable app (Chrome desktop/Android "Install app", iOS "Add to Home Screen").
      Manifest + icons live in public/, the service worker is public/sw.js. --}}
-{{-- Theme (Classic / Brutalism light / Brutalism dark), per device. Applied before the
-     page paints so there is no flash; public/themes/brutalism.css only acts on data-theme. --}}
+{{-- Theme (Classic / Brutalism light+dark / Glass + variants), per device. Applied before the
+     page paints so there is no flash; brutalism.css and glass.css only act on data-theme. --}}
 <link rel="stylesheet" href="/themes/subagents.css?v=2">
 <link rel="stylesheet" href="/themes/claude-usage.css?v=2">
 <link rel="stylesheet" href="/themes/contributor.css?v=1">
 <link rel="stylesheet" href="/themes/brutalism.css?v=12">
+<link rel="stylesheet" href="/themes/glass.css?v=1">
 <script>
     (function () {
-        var theme = null;
-        try { theme = localStorage.getItem('pd-theme'); } catch (e) {}
-        if (theme === 'brutal-light' || theme === 'brutal-dark') {
-            document.documentElement.setAttribute('data-theme', theme);
-        }
+        var GLASS = ['glass', 'glass-warm', 'glass-light', 'glass-ultra', 'glass-graphite'];
+        // 'classic' | 'brutal-light' | 'brutal-dark' | 'glass' | 'glass-<variant>' -> data-theme (+ data-glass)
+        window.pdApplyTheme = function (theme) {
+            var el = document.documentElement;
+            el.removeAttribute('data-glass');
+            if (theme === 'brutal-light' || theme === 'brutal-dark') {
+                el.setAttribute('data-theme', theme);
+            } else if (GLASS.indexOf(theme) !== -1) {
+                el.setAttribute('data-theme', 'glass');
+                if (theme !== 'glass') el.setAttribute('data-glass', theme.slice(6));
+            } else {
+                el.removeAttribute('data-theme');
+            }
+        };
+        window.pdCurrentTheme = function () {
+            var t = null;
+            try { t = localStorage.getItem('pd-theme'); } catch (e) {}
+            return (t === 'brutal-light' || t === 'brutal-dark' || GLASS.indexOf(t) !== -1) ? t : 'classic';
+        };
+        window.pdApplyTheme(window.pdCurrentTheme());
         window.pdThemeColor = function () {
             var t = document.documentElement.getAttribute('data-theme');
-            return t === 'brutal-light' ? '#ffffff' : (t === 'brutal-dark' ? '#121212' : '#1f2937');
+            var g = document.documentElement.getAttribute('data-glass');
+            if (t === 'brutal-light') return '#ffffff';
+            if (t === 'brutal-dark') return '#121212';
+            if (t === 'glass') return g === 'light' ? '#efe9e6' : (g === 'graphite' ? '#1c1d21' : '#3a1c22');
+            return '#1f2937';
         };
     })();
 </script>

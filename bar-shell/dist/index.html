@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Ingebouwde laadpagina van de shell. Zoekt de PocketDev-server en gaat door naar /bar.
+     Niet bereikbaar? Dan kun je hier de server-URL instellen. Alle echte UI staat op de server. -->
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+    font: 13px/1.4 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #e5e7eb; }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 54px; background: #1f2937; border: 1px solid #374151;
+    border-radius: 12px; display: flex; flex-direction: column; align-items: center; padding-top: 10px; box-sizing: border-box; }
+  .pd { width: 32px; height: 32px; border-radius: 8px; background: #111827; border: 1px solid #374151; display: grid; place-items: center; font-weight: 700; font-size: 11px; }
+  .spin { width: 16px; height: 16px; margin-top: 16px; border: 2px solid #4b5563; border-top-color: #e5e7eb; border-radius: 50%; animation: s 1s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg) } }
+  .card { position: absolute; left: 62px; top: 0; width: 270px; background: #1f2937; border: 1px solid #374151; border-radius: 12px; padding: 14px; box-sizing: border-box; display: none; }
+  .card.on { display: block; }
+  .card b { display: block; margin-bottom: 4px; }
+  .card p { margin: 0 0 10px; color: #9ca3af; font-size: 12px; word-break: break-all; }
+  input { width: 100%; box-sizing: border-box; background: #111827; border: 1px solid #374151; border-radius: 8px; color: inherit; padding: 8px 10px; margin-bottom: 8px; }
+  .row { display: flex; gap: 6px; }
+  button { flex: 1; border: 0; border-radius: 8px; padding: 7px; cursor: pointer; font: inherit; }
+  .p { background: #2563eb; color: #fff; } .s { background: #374151; color: #e5e7eb; }
+  .err { color: #f87171; font-size: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+<div class="rail"><div class="pd">PD</div><div class="spin" id="spin"></div></div>
+<div class="card" id="card">
+  <b>PocketDev niet bereikbaar</b>
+  <p id="msg"></p>
+  <input id="url" placeholder="https://jouw-server.tailnet.ts.net" autocomplete="off">
+  <div class="err" id="err"></div>
+  <div class="row"><button class="s" id="retry">Opnieuw</button><button class="p" id="save">Opslaan</button></div>
+  <div class="row" style="margin-top:6px"><button class="s" id="quit">Afsluiten</button></div>
+</div>
+<script>
+  const T = window.__TAURI__.core;
+  let server = '';
+
+  async function tryServer() {
+    document.getElementById('spin').style.display = '';
+    try {
+      // no-cors: we willen alleen weten of de server antwoordt
+      await fetch(server.replace(/\/$/, '') + '/bar', { mode: 'no-cors', cache: 'no-store' });
+      location.replace(server.replace(/\/$/, '') + '/bar');
+    } catch (e) {
+      showCard('Kan ' + server + ' niet bereiken. Staat Tailscale aan? Nieuwe poging over 15 s.');
+      setTimeout(tryServer, 15000);
+    }
+  }
+
+  function showCard(text) {
+    document.getElementById('spin').style.display = 'none';
+    document.getElementById('msg').textContent = text;
+    document.getElementById('url').value = server;
+    document.getElementById('card').classList.add('on');
+    T.invoke('bar_size', { width: 340 }).catch(() => {});
+  }
+
+  document.getElementById('retry').onclick = () => { document.getElementById('card').classList.remove('on'); T.invoke('bar_size', { width: 56 }); tryServer(); };
+  document.getElementById('save').onclick = async () => {
+    try { await T.invoke('set_server', { url: document.getElementById('url').value }); }
+    catch (e) { document.getElementById('err').textContent = String(e); }
+  };
+
+  document.getElementById('quit').onclick = () => T.invoke('shell_quit');
+  T.invoke('server_url').then(u => { server = u; tryServer(); });
+</script>
+</body>
+</html>

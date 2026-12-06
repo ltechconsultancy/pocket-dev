@@ -166,6 +166,9 @@ Route::post("/api/cursor/auth/upload", [CursorAuthController::class, "uploadJson
 
 // Chat - Multi-provider conversation interface
 Route::get("/", [ChatController::class, "index"])->name("chat.index");
+
+// PocketDev Bar (desktop sidebar, loaded by bar-shell/)
+Route::get("/bar", [\App\Http\Controllers\BarController::class, "show"])->name("bar");
 Route::get("/session/{sessionId}", [ChatController::class, "showSession"])
     ->whereUuid("sessionId")
     ->name("session.show");
@@ -447,6 +450,7 @@ Route::prefix('api')->group(function () {
 
     // App Tray (link tiles added by agents via `pd app-tray`)
     Route::get('app-tray', [\App\Http\Controllers\Api\AppTrayController::class, 'index']);
+    Route::get('bar/state', [\App\Http\Controllers\BarController::class, 'state']);
 
     // Todo app (clients > projects > tasks > subtasks); agents use `pd todo`
     Route::get('todos', [\App\Http\Controllers\Api\TodoController::class, 'index']);

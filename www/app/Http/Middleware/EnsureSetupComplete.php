@@ -90,7 +90,8 @@ class EnsureSetupComplete
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Unauthenticated.'], 401);
             }
-            return redirect()->route('login');
+            // guest(): remember the page, so login returns there (e.g. /bar in the desktop bar)
+            return redirect()->guest(route('login'));
         }
 
         return $next($request);

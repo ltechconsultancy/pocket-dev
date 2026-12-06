@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-loader",
+  "description": "Only the built-in loader page. The capability for the PocketDev server is added at startup with the origin from bar.json (main.rs), so one exe works for any server.",
+  "windows": ["bar"],
+  "permissions": ["bar-loader"]
+}

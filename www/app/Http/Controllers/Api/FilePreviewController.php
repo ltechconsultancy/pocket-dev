@@ -54,9 +54,10 @@ class FilePreviewController extends Controller
         // Detect image files by extension - render visually instead of as binary
         $imageExtensions = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'ico', 'avif', 'tiff', 'tif', 'svg'];
         $videoExtensions = ['mp4', 'webm', 'mov', 'ogg', 'm4v'];
+        $audioExtensions = ['mp3', 'wav', 'm4a', 'aac', 'flac', 'oga', 'opus'];
         // PDFs are rendered in the browser (PDF.js) from the media endpoint, so no size limit here
         $isPdf = $extension === 'pdf';
-        if ($isPdf || in_array($extension, $imageExtensions, true) || in_array($extension, $videoExtensions, true)) {
+        if ($isPdf || in_array($extension, $imageExtensions, true) || in_array($extension, $videoExtensions, true) || in_array($extension, $audioExtensions, true)) {
             return response()->json([
                 'exists' => true,
                 'readable' => true,
@@ -67,6 +68,7 @@ class FilePreviewController extends Controller
                 'path' => $path,
                 'is_image' => in_array($extension, $imageExtensions, true),
                 'is_video' => in_array($extension, $videoExtensions, true),
+                'is_audio' => in_array($extension, $audioExtensions, true),
                 'is_pdf' => $isPdf,
             ]);
         }

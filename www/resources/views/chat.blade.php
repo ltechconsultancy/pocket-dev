@@ -113,8 +113,9 @@
                     get isImage() { return this.current.isImage || false; },
                     get isVideo() { return this.current.isVideo || false; },
                     get isPdf() { return this.current.isPdf || false; },
-                    // Rendered visually (no text content / copy / edit)
-                    get isMedia() { return this.isImage || this.isVideo || this.isPdf; },
+                    get isAudio() { return this.current.isAudio || false; },
+                    // Rendered visually or played (no text content / copy / edit)
+                    get isMedia() { return this.isImage || this.isVideo || this.isPdf || this.isAudio; },
                     get mediaUrl() {
                         if (!this.path || !this.isMedia) return '';
                         return '/api/file/media?path=' + encodeURIComponent(this.path);
@@ -149,6 +150,7 @@
                             isImage: false,
                             isVideo: false,
                             isPdf: false,
+                            isAudio: false,
                             isMarkdown: false,
                             isHtml: false,
                             sizeFormatted: '',
@@ -189,10 +191,11 @@
 
                             if (!data.exists) {
                                 updatedEntry.error = 'File not found';
-                            } else if (data.is_image || data.is_video || data.is_pdf) {
+                            } else if (data.is_image || data.is_video || data.is_pdf || data.is_audio) {
                                 updatedEntry.isImage = !!data.is_image;
                                 updatedEntry.isVideo = !!data.is_video;
                                 updatedEntry.isPdf = !!data.is_pdf;
+                                updatedEntry.isAudio = !!data.is_audio;
                                 updatedEntry.filename = data.filename;
                                 updatedEntry.sizeFormatted = data.size_formatted;
                             } else if (data.too_large) {

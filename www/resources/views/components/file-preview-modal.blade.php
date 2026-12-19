@@ -84,7 +84,7 @@
                         <button @click="$store.filePreview.toggleFullscreen()"
                                 class="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-lg transition-colors"
                                 title="Fullscreen"
-                                x-show="!$store.filePreview.loading && $store.filePreview.isMedia">
+                                x-show="!$store.filePreview.loading && $store.filePreview.isMedia && !$store.filePreview.isAudio">
                             <i class="fa-solid fa-expand"></i>
                         </button>
                         <button @click="$store.filePreview.downloadFile()"
@@ -206,6 +206,19 @@
                            controls
                            playsinline
                            preload="none"></video>
+                </div>
+            </template>
+
+            {{-- Audio: native player, streams with range requests (seek without a full download) --}}
+            <template x-if="!$store.filePreview.loading && !$store.filePreview.error && $store.filePreview.isAudio">
+                <div class="h-full w-full flex flex-col items-center justify-center gap-6 bg-gray-900 p-6 min-h-0">
+                    <i class="fa-solid fa-music text-5xl text-gray-500" aria-hidden="true"></i>
+                    <div class="text-sm text-gray-300 text-center break-all" x-text="$store.filePreview.filename"></div>
+                    <audio id="file-preview-media"
+                           :src="$store.filePreview.mediaUrl"
+                           class="w-full max-w-xl"
+                           controls
+                           preload="metadata"></audio>
                 </div>
             </template>
 
